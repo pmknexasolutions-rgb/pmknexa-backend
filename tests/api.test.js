@@ -547,6 +547,10 @@ test('Helpers sanitize headers, escape HTML, inspect SMTP placeholders, and vali
   const prevEnv = process.env.NODE_ENV
   const prevAllow = process.env.ALLOW_PLACEHOLDER_SMTP
   const prevHost = process.env.SMTP_HOST
+  const prevMailFrom = process.env.MAIL_FROM
+  const prevEmailFrom = process.env.EMAIL_FROM
+  const prevPublicBase = process.env.PUBLIC_BASE_URL
+  const prevRenderUrl = process.env.RENDER_EXTERNAL_URL
   try {
     delete process.env.MONGODB_URI
     assert.throws(() => validateEnv(), /Missing required environment variables/)
@@ -556,6 +560,15 @@ test('Helpers sanitize headers, escape HTML, inspect SMTP placeholders, and vali
     process.env.SMTP_HOST = 'smtp.example.com'
     delete process.env.ALLOW_PLACEHOLDER_SMTP
     assert.throws(() => validateEnv(), /Invalid production SMTP configuration/)
+
+    process.env.SMTP_HOST = 'smtp.gmail.com'
+    delete process.env.MAIL_FROM
+    process.env.EMAIL_FROM = 'PMK Nexa <pmknexasolutions@gmail.com>'
+    delete process.env.PUBLIC_BASE_URL
+    process.env.RENDER_EXTERNAL_URL = 'https://example-backend.onrender.com'
+    const resolved = validateEnv()
+    assert.equal(resolved.mailFrom, 'PMK Nexa <pmknexasolutions@gmail.com>')
+    assert.equal(resolved.publicBaseUrl, 'https://example-backend.onrender.com')
   } finally {
     if (prevUri !== undefined) process.env.MONGODB_URI = prevUri
     else delete process.env.MONGODB_URI
@@ -565,5 +578,13 @@ test('Helpers sanitize headers, escape HTML, inspect SMTP placeholders, and vali
     else delete process.env.ALLOW_PLACEHOLDER_SMTP
     if (prevHost !== undefined) process.env.SMTP_HOST = prevHost
     else delete process.env.SMTP_HOST
+    if (prevMailFrom !== undefined) process.env.MAIL_FROM = prevMailFrom
+    else delete process.env.MAIL_FROM
+    if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom
+    else delete process.env.EMAIL_FROM
+    if (prevPublicBase !== undefined) process.env.PUBLIC_BASE_URL = prevPublicBase
+    else delete process.env.PUBLIC_BASE_URL
+    if (prevRenderUrl !== undefined) process.env.RENDER_EXTERNAL_URL = prevRenderUrl
+    else delete process.env.RENDER_EXTERNAL_URL
   }
 })

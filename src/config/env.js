@@ -7,7 +7,6 @@ const REQUIRED_ENV_VARS = [
   'SMTP_PORT',
   'SMTP_USER',
   'SMTP_PASS',
-  'MAIL_FROM',
   'ENQUIRY_TO_EMAIL',
   'HR_TO_EMAIL'
 ]
@@ -40,6 +39,9 @@ export function getEnvConfig() {
     .trim()
     .replace(/\/+$/, '')
 
+  const publicBaseRaw = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || ''
+  const mailFrom = process.env.MAIL_FROM || process.env.EMAIL_FROM || ''
+
   return {
     port: Number.isFinite(port) && port > 0 ? port : 5000,
     nodeEnv,
@@ -48,7 +50,7 @@ export function getEnvConfig() {
     mongodbUri: process.env.MONGODB_URI || '',
     corsOrigins,
     frontendUrl,
-    publicBaseUrl: (process.env.PUBLIC_BASE_URL || `http://localhost:${port || 5000}`).replace(/\/+$/, ''),
+    publicBaseUrl: (publicBaseRaw || `http://localhost:${port || 5000}`).replace(/\/+$/, ''),
     smtp: {
       host: process.env.SMTP_HOST || '',
       port: Number.isFinite(smtpPort) && smtpPort > 0 ? smtpPort : 587,
@@ -56,7 +58,7 @@ export function getEnvConfig() {
       user: process.env.SMTP_USER || '',
       pass: process.env.SMTP_PASS || ''
     },
-    mailFrom: process.env.MAIL_FROM || '',
+    mailFrom,
     enquiryToEmails: parseCsvList(process.env.ENQUIRY_TO_EMAIL),
     hrToEmails: parseCsvList(process.env.HR_TO_EMAIL)
   }
@@ -101,6 +103,9 @@ function isValidHttpUrl(value) {
 
 export function validateEnv() {
   const missing = REQUIRED_ENV_VARS.filter(key => !String(process.env[key] || '').trim())
+  if (!String(process.env.MAIL_FROM || process.env.EMAIL_FROM || '').trim()) {
+    missing.push('MAIL_FROM')
+  }
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`)
   }
@@ -121,7 +126,10 @@ export function validateEnv() {
   }
 
   if (cfg.isProduction) {
-    if (!String(process.env.PUBLIC_BASE_URL || '').trim() || !isValidHttpUrl(cfg.publicBaseUrl)) {
+    const prodPublicUrl = String(
+      process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || ''
+    ).trim()
+    if (!prodPublicUrl || !isValidHttpUrl(cfg.publicBaseUrl)) {
       throw new Error('PUBLIC_BASE_URL must be set to a valid http(s) URL in production')
     }
     const smtpStatus = inspectSmtpConfig(cfg)
